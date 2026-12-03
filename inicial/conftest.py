@@ -13,7 +13,7 @@ from playwright.sync_api import Error as PlaywrightError
 TIMEOUT_MS = 10_000
 
 
-@pytest.fixture(scope="session", autouse=True)
+@pytest.fixture(scope="session")
 def configurar_test_id(playwright):
     # SauceDemo marca sus elementos con data-test="..."; así
     # page.get_by_test_id("login-button") encuentra data-test="login-button".
@@ -24,6 +24,7 @@ def configurar_test_id(playwright):
 def tiempo_de_espera(request):
     # Solo aplica a las pruebas de interfaz (las que usan la fixture page).
     if "page" in request.fixturenames:
+        request.getfixturevalue("configurar_test_id")
         request.getfixturevalue("page").set_default_timeout(TIMEOUT_MS)
 
 
@@ -52,4 +53,4 @@ def pytest_runtest_makereport(item, call):
 
 
 def pytest_html_report_title(report):
-    report.title = "Clase #44 · Suite de SauceDemo con Page Object Model"
+    report.title = "Clase #44 · Suite UI/API de SauceDemo y Restful-Booker"
