@@ -1,0 +1,25 @@
+.venv/
+venv/
+__pycache__/
+.pytest_cache/
+*.pyc
+.DS_Store
+test-results/
+
+# Archivos temporales y copias locales
+*.tmp
+*.swp
+*.swo
+*~
+
+# Variables de entorno locales
+.env
+.env.*
+
+# Configuración local del IDE
+.idea/
+.vscode/
+*.code-workspace
+
+# Evidencia local de ejecución
+/inicial/reportes/reporte.html
