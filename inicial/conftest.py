@@ -8,6 +8,7 @@
 import base64
 
 import pytest
+from playwright.sync_api import Error as PlaywrightError
 
 TIMEOUT_MS = 10_000
 
@@ -39,7 +40,12 @@ def pytest_runtest_makereport(item, call):
         import pytest_html
     except ImportError:
         return
-    captura = base64.b64encode(page.screenshot(full_page=True)).decode()
+    try:
+        captura_png = page.screenshot(full_page=True)
+    except PlaywrightError as error:
+        reporte.sections.append(("Captura no disponible", str(error)))
+        return
+    captura = base64.b64encode(captura_png).decode()
     extras = getattr(reporte, "extras", [])
     extras.append(pytest_html.extras.png(captura, "Captura al fallar"))
     reporte.extras = extras
