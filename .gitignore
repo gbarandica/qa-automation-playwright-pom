@@ -22,4 +22,4 @@ test-results/
 *.code-workspace
 
 # Evidencia local de ejecución
-/inicial/reportes/reporte.html
+/inicial/reportes/

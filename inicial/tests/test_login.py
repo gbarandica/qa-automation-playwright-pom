@@ -6,10 +6,10 @@ from pages.login_page import LoginPage
 
 
 def test_login_exitoso(page: Page):
-    LoginPage(page).abrir().iniciar_sesion(ESTANDAR.nombre, ESTANDAR.clave)
+    inventario = LoginPage(page).abrir().iniciar_sesion(ESTANDAR.nombre, ESTANDAR.clave)
 
-    # TODO (taller): cuando exista InventarioPage, verifica su encabezado en vez de la URL.
     expect(page).to_have_url("https://www.saucedemo.com/inventory.html")
+    expect(inventario.catalogo).to_be_visible()
 
 
 def test_usuario_bloqueado_ve_mensaje(page: Page):

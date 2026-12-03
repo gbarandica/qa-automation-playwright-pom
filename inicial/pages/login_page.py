@@ -8,12 +8,13 @@ Reglas del page object (clase #44):
 """
 from playwright.sync_api import Page
 
-# TODO (taller): cuando crees pages/inventario_page.py, importa InventarioPage
-# y haz que iniciar_sesion() la devuelva.
+from pages.inventario_page import InventarioPage
 
 
 class LoginPage:
-    def __init__(self, page: Page):
+    """Opera la pantalla de inicio de sesión."""
+
+    def __init__(self, page: Page) -> None:
         self.page = page
         self.campo_usuario = page.get_by_test_id("username")
         self.campo_clave = page.get_by_test_id("password")
@@ -21,17 +22,14 @@ class LoginPage:
         self.mensaje_error = page.get_by_test_id("error")
 
     def abrir(self) -> "LoginPage":
+        """Abre la pantalla de inicio de sesión."""
         self.page.goto("/")
         return self
 
-    def iniciar_sesion(self, usuario: str, clave: str) -> Page:
-        """Camino feliz: entra a la pantalla de productos.
-
-        Por ahora devuelve la page de Playwright; en el taller la cambias para
-        que devuelva InventarioPage(self.page).
-        """
+    def iniciar_sesion(self, usuario: str, clave: str) -> InventarioPage:
+        """Envía las credenciales y devuelve la pantalla de inventario."""
         self._enviar(usuario, clave)
-        return self.page
+        return InventarioPage(self.page)
 
     def intentar_iniciar_sesion(self, usuario: str, clave: str) -> "LoginPage":
         """Camino de error: se queda en esta pantalla para revisar el mensaje."""
@@ -39,6 +37,7 @@ class LoginPage:
         return self
 
     def _enviar(self, usuario: str, clave: str) -> None:
+        """Rellena y envía el formulario de inicio de sesión."""
         self.campo_usuario.fill(usuario)
         self.campo_clave.fill(clave)
         self.boton_entrar.click()
