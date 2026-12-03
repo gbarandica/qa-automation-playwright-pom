@@ -1,87 +1,113 @@
-# Kit del taller · Clase #44 · Framework con Page Object Model
+# QA Automation con Playwright · Clase 44
 
-Vas a construir un framework de automatización con **Page Object Model** y **Page Flow**
-que corre contra un sitio público de práctica y genera un **reporte HTML**.
+Framework híbrido de pruebas para el reto de Page Object Model y Page Flow del diplomado de QA Automatización. El ejercicio transforma una compra lineal en un flujo reutilizable y añade el bonus API.
 
-- **Sitio:** SauceDemo (Swag Labs) · https://www.saucedemo.com · usuarios `standard_user`,
-  `locked_out_user`, `problem_user`, `performance_glitch_user`; clave `secret_sauce`.
-- **Bonus API:** Restful-Booker · https://restful-booker.herokuapp.com
-- **Herramientas:** Python 3.10 o superior, pytest, Playwright y pytest-html.
+- [SauceDemo](https://www.saucedemo.com/) cubre login, carrito, ordenamiento y compra.
+- [Restful-Booker](https://restful-booker.herokuapp.com/apidoc/index.html) cubre autenticación y el ciclo de vida de una reserva.
+- Python, Playwright para UI y HTTP, pytest para ejecución y pytest-html para evidencias.
 
-## 1. Instalación (hazla antes de la clase)
+## Arquitectura
 
-Para entregar tu trabajo en tu propio GitHub, crea tu copia con el botón verde
-**Use this template → Create a new repository** y clona esa copia. Si solo quieres probar:
+Seis Page Objects encapsulan las pantallas de SauceDemo. El componente `Encabezado` agrupa controles compartidos y `CompraFlow` coordina la compra. `BookerClient` encapsula el acceso HTTP y recibe un `APIRequestContext` por prueba. Las pruebas contienen las aserciones funcionales.
 
-```bash
-git clone https://github.com/MarioJArrieta/clase44-framework-pom-saucedemo.git
-cd clase44-framework-pom-saucedemo
+Consulta la [arquitectura](docs/arquitectura.md), la [matriz de pruebas](docs/matriz-pruebas.md) y la [política de calidad](docs/politica-calidad.md).
+
+```text
+.
+├── README.md
+├── requirements.txt
+├── constraints.txt
+├── .gitignore
+├── docs/
+│   ├── arquitectura.md
+│   ├── matriz-pruebas.md
+│   └── politica-calidad.md
+└── inicial/
+    ├── conftest.py
+    ├── datos.py
+    ├── pytest.ini
+    ├── api/
+    ├── flows/
+    ├── pages/
+    │   └── components/
+    ├── tests/
+    ├── tests_api/
+    ├── tests_lineal/
+    ├── tests_unitarios/
+    └── reportes/              # local, ignorado por Git
+```
+
+`pages/` modela pantallas y componentes, `flows/` coordina procesos y `api/` reúne transporte HTTP y datos de reserva. `tests/` contiene UI funcional, `tests_api/` cubre el contrato HTTP, `tests_unitarios/` aísla la coordinación del flujo y `tests_lineal/` conserva el ejemplo original.
+
+## Instalación en Windows
+
+Requisitos previos: Git, PowerShell, Python y acceso HTTPS a las aplicaciones públicas. El material original indica Python 3.10 o superior. La versión validada para esta entrega es **Python 3.14.8** con pytest 9.2.0, pytest-playwright 0.10.0, pytest-html 4.2.0 y Playwright 1.65.3.
+
+En PowerShell, clona y configura desde la raíz del repositorio:
+
+```powershell
+git clone https://github.com/gbarandica/qa-automation-playwright-pom.git
+Set-Location qa-automation-playwright-pom
 python -m venv .venv
-source .venv/bin/activate          # Windows: .venv\Scripts\activate
-pip install -r requirements.txt
-playwright install chromium        # descarga el navegador (~150 MB)
+.\.venv\Scripts\Activate.ps1
+python -m pip install -r requirements.txt -c constraints.txt
+python -m pip check
+$env:PLAYWRIGHT_BROWSERS_PATH = '0'
+python -m playwright install chromium
 ```
 
-## 2. Correr la suite
+[constraints.txt](constraints.txt) fija las dependencias directas y Playwright para reproducir las versiones validadas. La resolución de otras dependencias transitivas sigue abierta. También puedes invocar `.venv\Scripts\python.exe` desde la raíz o `..\.venv\Scripts\python.exe` desde `inicial/` si no activas el entorno.
 
-Se corre desde adentro de `inicial/`:
-
-```bash
-cd inicial
-pytest                             # corre tests_lineal/ y tests/
-pytest --headed --slowmo 300       # para ver el navegador mientras corre
-```
-
-El reporte queda en `inicial/reportes/reporte.html`: ábrelo con el navegador. Si una prueba
-falla, el reporte trae la captura de pantalla del momento del fallo.
-
-## 3. Qué trae `inicial/`
-
-| Archivo | Qué es |
+| Variable | Uso |
 |---|---|
-| `tests_lineal/test_compra_lineal.py` | Una compra completa «grabada»: todos los pasos y localizadores juntos. Pasa, pero no escala. |
-| `pages/login_page.py` | Un page object **ya hecho**: el modelo a imitar. |
-| `tests/test_login.py` | Dos pruebas que usan `LoginPage`. |
-| `pages/components/`, `flows/` | Vacías: aquí va tu trabajo. |
-| `datos.py` | Usuarios y comprador de prueba. |
-| `conftest.py` | Configuración: `data-test` como test id, espera de 10 s y captura en fallos. |
+| `PLAYWRIGHT_BROWSERS_PATH` | Usa `0` en la instalación y en las ejecuciones con Chromium para apuntar a la misma instalación de navegador. Los casos solo API y unitarios prescinden de Chromium. |
+| `NODE_OPTIONS` | Si el driver en Windows no reconoce la cadena TLS y la CA de confianza está en el almacén del sistema, usa `$env:NODE_OPTIONS = "$env:NODE_OPTIONS --use-system-ca".Trim()`. Este ajuste mantiene la verificación TLS. |
+| `BOOKER_USERNAME`, `BOOKER_PASSWORD` | Sobrescriben las credenciales públicas de demostración usadas por defecto. Configúralas en la sesión si hace falta y mantén sus valores privados fuera de Git. |
 
-## 4. Tu misión (55 minutos)
+## Ejecución y evidencias
 
-1. **(5 min)** Instala, corre `pytest` en `inicial/` y abre el reporte.
-2. **(5 min)** Lee `pages/login_page.py` y `tests/test_login.py`.
-3. **(25 min)** Construye el framework:
-   - un page object por pantalla del flujo de compra: `InventarioPage`, `CarritoPage`,
-     `CheckoutDatosPage`, `CheckoutResumenPage`, `CheckoutCompletoPage`;
-   - el componente `Encabezado` (título, contador y enlace del carrito);
-   - `flows/compra_flow.py` con `CompraFlow(page).comprar(productos)`;
-   - al menos 5 pruebas: login exitoso, usuario bloqueado, agregar al carrito,
-     ordenar por precio y compra completa con el flujo.
-   - **Regla:** ningún localizador fuera de `pages/`.
-4. **(10 min)** Corre toda la suite y abre el reporte. Haz fallar una prueba a propósito
-   (por ejemplo, compra con `problem_user`) para ver la captura en el reporte.
-5. **(10 min)** Socialización: comparte tu estructura de carpetas y tu reporte.
+Desde la raíz, ejecuta `Set-Location inicial`. Los comandos siguientes suponen que `.venv` está activa y se ejecutan desde `inicial/`.
 
-**Bonus:** una capa `api/` para Restful-Booker con 2 pruebas de API (usa
-`playwright.request.new_context(base_url=...)`), o un segundo sitio público
-(https://the-internet.herokuapp.com) con su propio page object.
+```powershell
+# Suite completa
+python -m pytest --html=reportes/reporte-hibrido.html
+# UI funcional
+python -m pytest tests --html=reportes/reporte-ui.html
+# API, unitarias y referencia lineal por separado
+python -m pytest tests_api --html=reportes/reporte-api-local.html
+python -m pytest tests_unitarios --html=reportes/reporte-unitario.html
+python -m pytest tests_lineal --html=reportes/reporte-lineal.html
+# Solo descubrimiento, sin generar ni sobrescribir reportes
+python -m pytest --collect-only -q -o addopts=
+# Diagnóstico por fase de pytest
+python -m pytest --durations=15 --html=reportes/reporte-diagnostico.html
+```
 
-## 5. Las 5 reglas del page object
+pytest-html genera reportes autocontenidos en `inicial/reportes/`. Sin `--html`, pytest usa `reportes/reporte.html`. Si falla la fase `call` y existe una fixture `page`, el hook adjunta una captura de página completa. El fallo intencional histórico conserva un ejemplo de esta evidencia.
 
-1. Métodos con la intención del usuario (`iniciar_sesion`), no clics sueltos.
-2. Si la acción navega, devuelve el page object de la pantalla siguiente.
-3. Sin aserciones de negocio dentro del page object: la prueba decide.
-4. Localizadores estables: `data-test` (`get_by_test_id`), rol o etiqueta antes que CSS o XPath.
-5. Lo que se repite en varias pantallas (el encabezado) es un componente.
+Si el navegador tiene problemas al abrir un reporte mediante `file://` en rutas con acentos, sirve solo el directorio de reportes desde `inicial/` y abre el reporte en el navegador. Detén el servidor con Ctrl+C.
 
-## 6. Entregable
+```powershell
+python -m http.server 8000 --bind 127.0.0.1 --directory reportes
+Start-Process 'http://127.0.0.1:8000/reporte-final.html'
+```
 
-Tu repositorio en GitHub (creado desde esta plantilla) con el framework, `reportes/reporte.html`, una captura del reporte
-y un diagrama de capas (puede ser texto). Publica el enlace y la captura en el foro de la clase #44.
+Ejecuta `Start-Process` en otra consola mientras el servidor está activo.
 
-## Problemas frecuentes
+## Datos, resultados y límites
 
-- **`playwright: command not found`:** activa el entorno virtual antes de `playwright install`.
-- **`ModuleNotFoundError: pages`:** corre `pytest` desde adentro de la carpeta (`inicial/`).
-- **Fallas por tiempo:** son sitios públicos; si la red está lenta, vuelve a correr. `performance_glitch_user` es lento a propósito.
-- **Restful-Booker** es compartida y se reinicia cada cierto tiempo: cada prueba crea sus propios datos.
+SauceDemo usa cuentas públicas de práctica y datos de comprador de prueba. API-002 genera una reserva con apellido único, registra su ID y comprueba la eliminación mediante una consulta que devuelve `404`. Si el escenario falla, el teardown comprueba la identidad de cualquier reserva pendiente antes de borrarla y libera el contexto HTTP.
+
+La regresión de diagnóstico del código funcional `b4f2477` obtuvo **13 aprobadas en 152,70 s**: ocho funcionales UI, dos funcionales API, dos unitarias y una lineal. Se conservan localmente el reporte final, su captura real y la evidencia histórica del fallo intencional.
+
+- Los servicios de práctica son públicos y compartidos. El setup UI mostró latencia variable y su causa exacta sigue abierta.
+- La pérdida de la respuesta de alta antes de obtener el ID impide identificar con seguridad una reserva para limpiarla.
+- Las trazas HTTP opcionales de Playwright pueden contener información de autenticación. La validación se ejecutó con el trazado desactivado.
+- Las capturas del hook se limitan a la fase `call` cuando hay `page`.
+- `pytest-playwright` 0.10.0 emite `PytestRemovedIn10Warning` en pytest 9.2.0 por su fixture de respaldo `base_url`.
+
+La suite usa métodos orientados a intención, localizadores estables, composición, inyección de dependencias y pruebas independientes. Las reglas y la excepción de la prueba lineal están en la [política de calidad](docs/politica-calidad.md).
+
+## Referencias y atribución
+
+El kit y la consigna originales de la Clase 44 proceden del material del profesor publicado por [MarioJArrieta](https://github.com/MarioJArrieta/clase44-framework-pom-saucedemo). Esta implementación corresponde al desarrollo del reto y preserva la prueba lineal de la plantilla. Consulta también la [referencia de Playwright para Python](https://playwright.dev/python/) y la [documentación de pytest](https://docs.pytest.org/).
